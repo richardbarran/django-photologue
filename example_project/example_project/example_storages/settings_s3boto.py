@@ -2,8 +2,14 @@
 
 import os
 
-DEFAULT_FILE_STORAGE = 'example_project.example_storages.s3utils.MediaS3BotoStorage'
-STATICFILES_STORAGE = 'example_project.example_storages.s3utils.StaticS3BotoStorage'
+STORAGES = {
+    "default": {
+        "BACKEND": 'example_project.example_storages.s3utils.MediaS3BotoStorage',
+    },
+    "staticfiles": {
+        "BACKEND": 'example_project.example_storages.s3utils.StaticS3BotoStorage',
+    },
+}
 
 try:
     # If you want to test the example_project with S3, you'll have to configure the

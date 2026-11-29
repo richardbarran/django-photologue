@@ -24,6 +24,7 @@ class GalleryAdminForm(forms.ModelForm):
             exclude = ['sites']
 
 
+@admin.register(Gallery)
 class GalleryAdmin(admin.ModelAdmin):
     list_display = ('title', 'date_added', 'photo_count', 'is_public')
     list_filter = ['date_added', 'is_public']
@@ -65,6 +66,9 @@ class GalleryAdmin(admin.ModelAdmin):
             ) % {'photo_list': ", ".join([photo.title for photo in orphaned_photos])}
             messages.warning(request, msg)
 
+    @admin.action(
+        description=_("Add selected galleries to the current site")
+    )
     def add_to_current_site(modeladmin, request, queryset):
         current_site = Site.objects.get_current()
         current_site.gallery_set.add(*queryset)
@@ -75,9 +79,9 @@ class GalleryAdmin(admin.ModelAdmin):
         ) % {'site': current_site.name}
         messages.success(request, msg)
 
-    add_to_current_site.short_description = \
-        _("Add selected galleries to the current site")
-
+    @admin.action(
+        description=_("Remove selected galleries from the current site")
+    )
     def remove_from_current_site(modeladmin, request, queryset):
         current_site = Site.objects.get_current()
         current_site.gallery_set.remove(*queryset)
@@ -88,9 +92,9 @@ class GalleryAdmin(admin.ModelAdmin):
         ) % {'site': current_site.name}
         messages.success(request, msg)
 
-    remove_from_current_site.short_description = \
-        _("Remove selected galleries from the current site")
-
+    @admin.action(
+        description=_("Add all photos of selected galleries to the current site")
+    )
     def add_photos_to_current_site(modeladmin, request, queryset):
         photos = Photo.objects.filter(galleries__in=queryset)
         current_site = Site.objects.get_current()
@@ -103,9 +107,9 @@ class GalleryAdmin(admin.ModelAdmin):
              'galleries': ", ".join([f"'{gallery.title}'" for gallery in queryset])}
         messages.success(request, msg)
 
-    add_photos_to_current_site.short_description = \
-        _("Add all photos of selected galleries to the current site")
-
+    @admin.action(
+        description=_("Remove all photos in selected galleries from the current site")
+    )
     def remove_photos_from_current_site(modeladmin, request, queryset):
         photos = Photo.objects.filter(galleries__in=queryset)
         current_site = Site.objects.get_current()
@@ -118,12 +122,6 @@ class GalleryAdmin(admin.ModelAdmin):
              'galleries': ", ".join([f"'{gallery.title}'" for gallery in queryset])}
         messages.success(request, msg)
 
-    remove_photos_from_current_site.short_description = \
-        _("Remove all photos in selected galleries from the current site")
-
-
-admin.site.register(Gallery, GalleryAdmin)
-
 
 class PhotoAdminForm(forms.ModelForm):
     class Meta:
@@ -134,6 +132,7 @@ class PhotoAdminForm(forms.ModelForm):
             exclude = ['sites']
 
 
+@admin.register(Photo)
 class PhotoAdmin(admin.ModelAdmin):
     list_display = ('title', 'date_taken', 'date_added',
                     'is_public', 'view_count', 'admin_thumbnail')
@@ -156,6 +155,9 @@ class PhotoAdmin(admin.ModelAdmin):
             kwargs["initial"] = [Site.objects.get_current()]
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
+    @admin.action(
+        description=_("Add selected photos to the current site")
+    )
     def add_photos_to_current_site(modeladmin, request, queryset):
         current_site = Site.objects.get_current()
         current_site.photo_set.add(*queryset)
@@ -166,9 +168,9 @@ class PhotoAdmin(admin.ModelAdmin):
         ) % {'site': current_site.name}
         messages.success(request, msg)
 
-    add_photos_to_current_site.short_description = \
-        _("Add selected photos to the current site")
-
+    @admin.action(
+        description=_("Remove selected photos from the current site")
+    )
     def remove_photos_from_current_site(modeladmin, request, queryset):
         current_site = Site.objects.get_current()
         current_site.photo_set.remove(*queryset)
@@ -178,9 +180,6 @@ class PhotoAdmin(admin.ModelAdmin):
             len(queryset)
         ) % {'site': current_site.name}
         messages.success(request, msg)
-
-    remove_photos_from_current_site.short_description = \
-        _("Remove selected photos from the current site")
 
     def get_urls(self):
         urls = super().get_urls()
@@ -215,9 +214,7 @@ class PhotoAdmin(admin.ModelAdmin):
         return render(request, 'admin/photologue/photo/upload_zip.html', context)
 
 
-admin.site.register(Photo, PhotoAdmin)
-
-
+@admin.register(PhotoEffect)
 class PhotoEffectAdmin(admin.ModelAdmin):
     list_display = ('name', 'description', 'color', 'brightness',
                     'contrast', 'sharpness', 'filters', 'admin_sample')
@@ -240,9 +237,7 @@ class PhotoEffectAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(PhotoEffect, PhotoEffectAdmin)
-
-
+@admin.register(PhotoSize)
 class PhotoSizeAdmin(admin.ModelAdmin):
     list_display = ('name', 'width', 'height', 'crop', 'pre_cache', 'effect', 'increment_count')
     fieldsets = (
@@ -258,11 +253,6 @@ class PhotoSizeAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(PhotoSize, PhotoSizeAdmin)
-
-
+@admin.register(Watermark)
 class WatermarkAdmin(admin.ModelAdmin):
     list_display = ('name', 'opacity', 'style')
-
-
-admin.site.register(Watermark, WatermarkAdmin)
