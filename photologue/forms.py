@@ -2,7 +2,6 @@ import logging
 import os
 import zipfile
 from io import BytesIO
-from typing import List
 from zipfile import BadZipFile
 
 from django import forms
@@ -154,7 +153,7 @@ def create_gallery_in_site(site: Site, title: str, description: str = "", is_pub
 
 
 def upload_photos_to_site(site: Site, zip: zipfile.ZipFile, gallery: Gallery, photo_defaults: PhotoDefaults)\
-        -> List[UploadMessage]:
+        -> list[UploadMessage]:
     upload_messages = []
     count = 1
 
