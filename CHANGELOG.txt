@@ -6,6 +6,7 @@ Changelog
 
 - Fixed missing photo and gallery permission checks for ZIP uploads in the admin.
   Thanks to Liam Giannini (@Liam-G), webcracy.ch, for reporting this issue.
+- Fixed test discovery in the isolated release environment.
 
 
 3.21 (2026-11-15)
