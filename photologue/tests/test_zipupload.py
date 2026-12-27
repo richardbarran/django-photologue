@@ -1,7 +1,7 @@
 import copy
 
 from django import VERSION
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import TestCase
 
 from ..models import Gallery, Photo
@@ -20,6 +20,8 @@ class GalleryUploadTest(TestCase):
                                         'secret')
         user.is_staff = True
         user.save()
+        self.user = user
+        self.set_permissions('add_photo', 'add_gallery', 'change_gallery')
         self.assertTrue(self.client.login(username='john.doe', password='secret'))
 
         self.zip_file = open(SAMPLE_ZIP_PATH, mode='rb')
@@ -32,6 +34,45 @@ class GalleryUploadTest(TestCase):
         self.zip_file.close()
         for photo in Photo.objects.all():
             photo.delete()
+
+    def set_permissions(self, *codenames):
+        self.user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label='photologue', codename__in=codenames))
+
+    def test_upload_requires_photo_and_gallery_permissions(self):
+        for permissions in [(), ('add_photo',), ('add_gallery', 'change_gallery')]:
+            with self.subTest(permissions=permissions):
+                self.set_permissions(*permissions)
+                url = '/admin/photologue/photo/upload_zip/'
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.zip_file.seek(0)
+                self.assertEqual(self.client.post(url, self.sample_form_data).status_code, 403)
+                self.assertFalse(Photo.objects.exists())
+                self.assertFalse(Gallery.objects.exists())
+
+    def test_add_gallery_does_not_allow_existing_gallery(self):
+        self.set_permissions('add_photo', 'add_gallery')
+        gallery = GalleryFactory(title='Private gallery', is_public=False)
+        url = '/admin/photologue/photo/upload_zip/'
+        self.assertNotContains(self.client.get(url), gallery.title)
+        data = dict(self.sample_form_data, gallery=gallery.pk)
+        self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.assertFalse(Photo.objects.exists())
+        self.assertEqual(Gallery.objects.count(), 1)
+
+    def test_change_gallery_does_not_allow_new_gallery(self):
+        self.set_permissions('add_photo', 'change_gallery')
+        response = self.client.post('/admin/photologue/photo/upload_zip/', self.sample_form_data)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Photo.objects.exists())
+        self.assertFalse(Gallery.objects.exists())
+
+    def test_upload_link_requires_permissions(self):
+        url = '/admin/photologue/photo/'
+        self.set_permissions('view_photo', 'add_photo')
+        self.assertNotContains(self.client.get(url), 'Upload a zip archive')
+        self.set_permissions('view_photo', 'add_photo', 'change_gallery')
+        self.assertContains(self.client.get(url), 'Upload a zip archive')
 
     def test_get(self):
         """We can get the custom admin page."""
@@ -63,6 +104,7 @@ class GalleryUploadTest(TestCase):
         """Upload a zip with a single file it it: 'sample.jpg'.
         It gets assigned to a newly created gallery 'Test'."""
 
+        self.set_permissions('add_photo', 'add_gallery')
         test_data = copy.copy(self.sample_form_data)
         response = self.client.post('/admin/photologue/photo/upload_zip/', test_data)
         # The redirect Location has changed in Django 1.9 - it used to be an absolute URI, now it returns
@@ -145,6 +187,7 @@ class GalleryUploadTest(TestCase):
     def test_existing_gallery(self):
         """Add the photos in the zip to an existing gallery."""
 
+        self.set_permissions('add_photo', 'change_gallery')
         existing_gallery = GalleryFactory(title='Existing')
 
         test_data = copy.copy(self.sample_form_data)

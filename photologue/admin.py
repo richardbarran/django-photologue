@@ -3,6 +3,7 @@ from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.contrib.sites.models import Site
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import path
@@ -191,6 +192,33 @@ class PhotoAdmin(admin.ModelAdmin):
         return custom_urls + urls
 
     def upload_zip(self, request):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+
+        can_create = request.user.has_perm('photologue.add_gallery')
+        can_change = request.user.has_perm('photologue.change_gallery')
+        if not (can_create or can_change):
+            raise PermissionDenied
+
+        if request.method == 'POST':
+            allowed = can_change if request.POST.get('gallery') else can_create
+            if not allowed:
+                raise PermissionDenied
+            form = UploadZipForm(request.POST, request.FILES)
+        else:
+            form = UploadZipForm()
+
+        if not can_change:
+            del form.fields['gallery']
+            form.fields['title'].required = True
+        elif not can_create:
+            form.fields['gallery'].required = True
+            form.fields['gallery'].help_text = ''
+            del form.fields['description']
+
+        if form.is_valid():
+            form.save(request=request)
+            return HttpResponseRedirect('..')
 
         context = {
             'title': _('Upload a zip archive of photos'),
@@ -199,17 +227,9 @@ class PhotoAdmin(admin.ModelAdmin):
             'has_change_permission': self.has_change_permission(request)
         }
 
-        # Handle form request
-        if request.method == 'POST':
-            form = UploadZipForm(request.POST, request.FILES)
-            if form.is_valid():
-                form.save(request=request)
-                return HttpResponseRedirect('..')
-        else:
-            form = UploadZipForm()
         context['form'] = form
         context['adminform'] = helpers.AdminForm(form,
-                                                 list([(None, {'fields': form.base_fields})]),
+                                                 list([(None, {'fields': form.fields})]),
                                                  {})
         return render(request, 'admin/photologue/photo/upload_zip.html', context)
 

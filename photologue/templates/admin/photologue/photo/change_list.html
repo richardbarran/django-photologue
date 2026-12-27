@@ -4,10 +4,12 @@
 
 {% block object-tools-items %}
   {{ block.super }}
+  {% if has_add_permission and perms.photologue.add_gallery or has_add_permission and perms.photologue.change_gallery %}
   <li>
     <a href="{% url "admin:photologue_upload_zip" %}" class="addlink">
       {% trans "Upload a zip archive" %}
     </a>
   </li>
+  {% endif %}
 {% endblock %}
 

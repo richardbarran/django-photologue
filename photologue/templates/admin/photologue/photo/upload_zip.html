@@ -25,6 +25,7 @@
 {% block content %}
 
 	<h1>{% trans "Upload a zip archive of photos" %}</h1>
+	{% if form.gallery and not form.gallery.field.required %}
 	{% blocktrans %}
 		<p>On this page you can upload many photos at once, as long as you have
 		put them all in a zip archive. The photos can be either:</p>
@@ -33,6 +34,7 @@
 			<li>Otherwise, a new gallery is created with the supplied title.</li>
 		</ul>
 	{% endblocktrans %}
+	{% endif %}
 
 	{% if form.errors %}
 	    <p class="errornote">

@@ -105,7 +105,7 @@ class UploadZipForm(forms.Form):
         if not self['title'].errors:
             # If there's already an error in the title, no need to add another
             # error related to the same field.
-            if not cleaned_data.get('title', None) and not cleaned_data['gallery']:
+            if not cleaned_data.get('title') and not cleaned_data.get('gallery'):
                 raise forms.ValidationError(
                     _('Select an existing gallery, or enter a title for a new gallery.'))
         return cleaned_data
@@ -129,7 +129,7 @@ class UploadZipForm(forms.Form):
                 messages.add_message(request, upload_message.severity, upload_message.content, fail_silently=True)
 
     def _reuse_or_create_gallery_in_site(self, current_site):
-        if self.cleaned_data['gallery']:
+        if self.cleaned_data.get('gallery'):
             logger.debug('Using pre-existing gallery.')
             gallery = self.cleaned_data['gallery']
         else:
