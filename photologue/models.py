@@ -398,6 +398,8 @@ class ImageModel(models.Model):
         except OSError:
             logger.exception('Failed to open image file %s', self.image.name)
             return
+        # Read EXIF before applying effects, which may drop it.
+        exif = im.getexif()
         # Apply effect if found
         if self.effect is not None:
             im = self.effect.pre_process(im)
@@ -405,7 +407,6 @@ class ImageModel(models.Model):
             im = photosize.effect.pre_process(im)
 
         # Rotate if orientation found & necessary
-        exif = im.getexif()
         if ExifTags.Base.Orientation in exif:
             orientation = exif[ExifTags.Base.Orientation]
             if isinstance(orientation, list):
