@@ -18,6 +18,7 @@ Miro
 Urtzi Odriozola
 Alexey Vasilyev
 kdeebee
+Tony Coder
 Bijan Vakili
 lausek
 Alexandre Iooss
