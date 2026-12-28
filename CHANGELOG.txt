@@ -1,7 +1,7 @@
 Changelog
 =========
 
-3.22 (unreleased)
+3.22 (2026-12-28)
 -----------------
 
 - Fixed thumbnail orientation for photos with an effect and EXIF metadata. (#235)
