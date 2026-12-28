@@ -81,6 +81,27 @@ class PhotoTest(PhotologueBaseTest):
                 finally:
                     photo.delete()
 
+    def test_thumbnail_exif_orientation_with_effect(self):
+        """An effect that drops EXIF data does not lose the orientation."""
+        effect = PhotoEffectFactory(contrast=1.2)
+        for target in ('photo', 'photosize'):
+            with self.subTest(target=target):
+                exif = Image.Exif()
+                exif[274] = 6
+                buffer = BytesIO()
+                with Image.new('RGB', (3, 2)) as source:
+                    source.save(buffer, 'PNG', exif=exif)
+                self.s.effect = effect if target == 'photosize' else None
+                photo = PhotoFactory(image=ContentFile(buffer.getvalue(), name='orientation.png'),
+                                     effect=effect if target == 'photo' else None)
+                try:
+                    photo.create_size(self.s)
+                    with photo.image.storage.open(photo.get_testPhotoSize_filename()) as file:
+                        with Image.open(file) as thumbnail:
+                            self.assertEqual(thumbnail.size, (2, 3))
+                finally:
+                    photo.delete()
+
     def tearDown(self):
         """Delete any extra test files (if created)."""
         super().tearDown()

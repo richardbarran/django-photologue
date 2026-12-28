@@ -4,7 +4,7 @@ Changelog
 3.22 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Fixed thumbnail orientation for photos with an effect and EXIF metadata. (#235)
 
 
 3.21.1 (2026-12-27)
