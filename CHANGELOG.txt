@@ -1,8 +1,8 @@
 Changelog
 =========
 
-3.23 (unreleased)
------------------
+3.22.1 (2026-12-29)
+-------------------
 
 - Escaped HTML attributes in the `get_photo` and `get_rotating_photo` template tags.
 - Fixed gallery variable lookup in `get_rotating_photo`.
