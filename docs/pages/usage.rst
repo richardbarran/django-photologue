@@ -9,6 +9,15 @@ Upload some photos in the admin
 The ``Photo`` model in the admin allows you to add new photos to Photologue. You can add photos one by one - and
 it the top-right corner there is a 'Upload a Zip archive' button that will allow you to upload many photos at once.
 
+Put images at the top level of the ZIP archive.
+Photologue skips files in folders and checks each filename after Unicode normalization.
+The extension must match the image format that Pillow detects.
+The ZIP importer accepts the following extensions, regardless of case, if Pillow supports the format.
+
+* ``.avif``, ``.bmp``, ``.gif``, ``.webp``
+* ``.jpg``, ``.jpeg``, ``.jpe``, ``.jfif``
+* ``.png``, ``.apng``, ``.tif``, ``.tiff``
+
 Define some Photosizes
 ----------------------
 Photologue will create thumbnails of the photos that you upload, and the thumbnails are what is displayed in the

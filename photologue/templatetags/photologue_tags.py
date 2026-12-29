@@ -1,6 +1,7 @@
 import random
 
 from django import template
+from django.utils.html import format_html
 
 from ..models import Gallery, Photo
 
@@ -59,7 +60,7 @@ class PhotoNode(template.Node):
     def render(self, context):
         try:
             a = template.Variable(self.photo).resolve(context)
-        except:
+        except template.VariableDoesNotExist:
             a = self.photo
         if isinstance(a, Photo):
             p = a
@@ -68,14 +69,14 @@ class PhotoNode(template.Node):
                 p = Photo.objects.get(slug=a)
             except Photo.DoesNotExist:
                 # Ooops. Fail silently
-                return None
+                return ''
         if not p.is_public:
-            return None
+            return ''
         func = getattr(p, 'get_%s_url' % (self.photosize), None)
         if func is None:
             return 'A "%s" photo size has not been defined.' % (self.photosize)
         else:
-            return f'<img class="{self.css_class}" src="{func()}" alt="{p.title}" />'
+            return format_html('<img class="{}" src="{}" alt="{}" />', self.css_class, func(), p.title)
 
 
 @register.tag
@@ -106,8 +107,8 @@ class PhotoGalleryNode(template.Node):
 
     def render(self, context):
         try:
-            a = template.resolve_variable(self.gallery, context)
-        except:
+            a = template.Variable(self.gallery).resolve(context)
+        except template.VariableDoesNotExist:
             a = self.gallery
         if isinstance(a, Gallery):
             g = a
@@ -115,7 +116,7 @@ class PhotoGalleryNode(template.Node):
             try:
                 g = Gallery.objects.get(slug=a)
             except Gallery.DoesNotExist:
-                return None
+                return ''
         photos = g.public()
         if len(photos) > 1:
             r = random.randint(0, len(photos) - 1)
@@ -123,9 +124,9 @@ class PhotoGalleryNode(template.Node):
         elif len(photos) == 1:
             p = photos[0]
         else:
-            return None
+            return ''
         func = getattr(p, 'get_%s_url' % (self.photosize), None)
         if func is None:
             return 'A "%s" photo size has not been defined.' % (self.photosize)
         else:
-            return f'<img class="{self.css_class}" src="{func()}" alt="{p.title}" />'
+            return format_html('<img class="{}" src="{}" alt="{}" />', self.css_class, func(), p.title)

@@ -1,7 +1,11 @@
 import copy
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile
 
 from django import VERSION
 from django.contrib.auth.models import Permission, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from ..models import Gallery, Photo
@@ -128,6 +132,19 @@ class GalleryUploadTest(TestCase):
         self.assertQuerySetEqual(gallery.photos.all(),
                                  ['<Photo: This is a test title 1>'],
                                  transform=repr)
+
+    def test_only_top_level_images_with_matching_extensions_are_saved(self):
+        archive = BytesIO()
+        data = Path(LANDSCAPE_IMAGE_PATH).read_bytes()
+        with ZipFile(archive, 'w') as zip_file:
+            for name in ('album／photo.jpg', 'album＼photo.jpg', r'album\photo.jpg',
+                         'photo.html', 'photo.png', 'no_extension', 'valid.JPEG'):
+                zip_file.writestr(name, data)
+        upload = SimpleUploadedFile('photos.zip', archive.getvalue())
+        response = self.client.post('/admin/photologue/photo/upload_zip/',
+                                    dict(self.sample_form_data, zip_file=upload))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Photo.objects.get().image.name.endswith('.JPEG'))
 
     def test_duplicate_gallery(self):
         """If we try to create a Gallery with a title that duplicates an existing title, refuse to load."""

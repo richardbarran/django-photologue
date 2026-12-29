@@ -51,6 +51,11 @@ ImageFile.MAXBLOCK = getattr(settings, 'PHOTOLOGUE_MAXBLOCK', 256 * 2 ** 10)
 # Photologue image path relative to media root
 PHOTOLOGUE_DIR = getattr(settings, 'PHOTOLOGUE_DIR', 'photologue')
 
+
+def normalize_photo_filename(filename):
+    return unicodedata.normalize('NFKD', force_str(filename)).encode('ascii', 'ignore').decode('ascii')
+
+
 # Look for user function to define file paths
 PHOTOLOGUE_PATH = getattr(settings, 'PHOTOLOGUE_PATH', None)
 if PHOTOLOGUE_PATH is not None:
@@ -63,7 +68,7 @@ if PHOTOLOGUE_PATH is not None:
         get_storage_path = getattr(module, parts[-1])
 else:
     def get_storage_path(instance, filename):
-        fn = unicodedata.normalize('NFKD', force_str(filename)).encode('ascii', 'ignore').decode('ascii')
+        fn = normalize_photo_filename(filename)
         return os.path.join(PHOTOLOGUE_DIR, 'photos', fn)
 
 # Support CACHEDIR.TAG spec for backups for ignoring cache dir.
@@ -562,16 +567,14 @@ class Photo(ImageModel):
         return reverse('photologue:pl-photo', args=[self.slug])
 
     def public_galleries(self):
-        """Return the public galleries to which this photo belongs."""
-        return self.galleries.filter(is_public=True)
+        """Return the public galleries on this site to which this photo belongs."""
+        return self.galleries.is_public().on_site()
 
     def get_previous_in_gallery(self, gallery):
-        """Find the neighbour of this photo in the supplied gallery.
-        We assume that the gallery and all its photos are on the same site.
-        """
+        """Find the neighbouring public photo on the current site."""
         if not self.is_public:
             raise ValueError('Cannot determine neighbours of a non-public photo.')
-        photos = gallery.photos.is_public()
+        photos = gallery.public()
         if self not in photos:
             raise ValueError('Photo does not belong to gallery.')
         previous = None
@@ -581,12 +584,10 @@ class Photo(ImageModel):
             previous = photo
 
     def get_next_in_gallery(self, gallery):
-        """Find the neighbour of this photo in the supplied gallery.
-        We assume that the gallery and all its photos are on the same site.
-        """
+        """Find the neighbouring public photo on the current site."""
         if not self.is_public:
             raise ValueError('Cannot determine neighbours of a non-public photo.')
-        photos = gallery.photos.is_public()
+        photos = gallery.public()
         if self not in photos:
             raise ValueError('Photo does not belong to gallery.')
         matched = False

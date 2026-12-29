@@ -15,9 +15,14 @@ from django.utils.encoding import force_str
 from django.utils.translation import gettext_lazy as _
 from PIL import Image
 
-from .models import Gallery, Photo
+from .models import Gallery, Photo, normalize_photo_filename
 
 logger = logging.getLogger('photologue.forms')
+
+# Only accept raster image extensions that match the format detected by Pillow.
+ZIP_IMAGE_EXTENSIONS = {
+    '.avif', '.bmp', '.gif', '.jfif', '.jpe', '.jpeg', '.jpg', '.png', '.apng', '.tif', '.tiff', '.webp',
+}
 
 MessageSeverity = int
 MessageContent = str
@@ -161,11 +166,12 @@ def upload_photos_to_site(site: Site, zip: zipfile.ZipFile, gallery: Gallery, ph
 
         logger.debug(f'Reading file "{filename}".')
 
-        if filename.startswith('__') or filename.startswith('.'):
+        normalized = normalize_photo_filename(filename)
+        if normalized.startswith(('__', '.')):
             logger.debug(f'Ignoring file "{filename}".')
             continue
 
-        if os.path.dirname(filename):
+        if '/' in normalized or '\\' in normalized:
             logger.warning('Ignoring file "{}" as it is in a subfolder; all images should be in the top '
                            'folder of the zip.'.format(filename))
             upload_messages.append(UploadMessage.warning(
@@ -199,8 +205,13 @@ def upload_photos_to_site(site: Site, zip: zipfile.ZipFile, gallery: Gallery, ph
         # Basic check that we have a valid image.
         try:
             file = BytesIO(data)
-            opened = Image.open(file)
-            opened.verify()
+            with Image.open(file) as opened:
+                extension = os.path.splitext(normalized)[1].lower()
+                if extension not in ZIP_IMAGE_EXTENSIONS or extension != os.path.splitext(filename)[1].lower():
+                    raise ValueError('Invalid image extension')
+                if Image.registered_extensions().get(extension) != opened.format:
+                    raise ValueError('Image format does not match extension')
+                opened.verify()
         except Exception:
             # Pillow doesn't recognize it as an image.
             # If a "bad" file is found we just skip it.

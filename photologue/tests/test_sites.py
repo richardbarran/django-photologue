@@ -137,3 +137,16 @@ class SitesTest(TestCase):
         self.photo1.sites.clear()
         self.photo2.sites.clear()
         self.assertEqual(list(self.gallery1.orphaned_photos()), [self.photo1, self.photo2])
+
+    def test_photo_detail_only_shows_current_site_galleries_and_neighbours(self):
+        self.gallery2.sites.add(self.site2)
+        self.gallery2.photos.add(self.photo1)
+        self.photo2.sites.add(self.site2)
+        self.assertEqual(list(self.photo1.public_galleries()), [self.gallery1])
+        self.assertIsNone(self.photo1.get_next_in_gallery(self.gallery1))
+        self.gallery1.photos.set([self.photo2, self.photo1])
+        self.assertIsNone(self.photo1.get_previous_in_gallery(self.gallery1))
+        response = self.client.get('/ptests/photo/test-photo/')
+        self.assertContains(response, self.gallery1.title)
+        self.assertNotContains(response, self.gallery2.title)
+        self.assertNotContains(response, self.photo2.title)

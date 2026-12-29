@@ -4,7 +4,13 @@ Changelog
 3.23 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Escaped HTML attributes in the `get_photo` and `get_rotating_photo` template tags.
+- Fixed gallery variable lookup in `get_rotating_photo`.
+- Restricted ZIP imports to top-level images with matching image extensions.
+- Added change permission checks to multisite admin actions.
+- Limited gallery links and photo navigation to the current site.
+
+The above issues were reported by Maloy Roy Orko.
 
 
 3.22 (2026-12-28)

@@ -67,7 +67,11 @@ class GalleryAdmin(admin.ModelAdmin):
             ) % {'photo_list': ", ".join([photo.title for photo in orphaned_photos])}
             messages.warning(request, msg)
 
+    def has_change_gallery_photos_permission(self, request):
+        return self.has_change_permission(request) and request.user.has_perm('photologue.change_photo')
+
     @admin.action(
+        permissions=["change"],
         description=_("Add selected galleries to the current site")
     )
     def add_to_current_site(modeladmin, request, queryset):
@@ -81,6 +85,7 @@ class GalleryAdmin(admin.ModelAdmin):
         messages.success(request, msg)
 
     @admin.action(
+        permissions=["change"],
         description=_("Remove selected galleries from the current site")
     )
     def remove_from_current_site(modeladmin, request, queryset):
@@ -94,6 +99,7 @@ class GalleryAdmin(admin.ModelAdmin):
         messages.success(request, msg)
 
     @admin.action(
+        permissions=["change_gallery_photos"],
         description=_("Add all photos of selected galleries to the current site")
     )
     def add_photos_to_current_site(modeladmin, request, queryset):
@@ -109,6 +115,7 @@ class GalleryAdmin(admin.ModelAdmin):
         messages.success(request, msg)
 
     @admin.action(
+        permissions=["change_gallery_photos"],
         description=_("Remove all photos in selected galleries from the current site")
     )
     def remove_photos_from_current_site(modeladmin, request, queryset):
@@ -157,6 +164,7 @@ class PhotoAdmin(admin.ModelAdmin):
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     @admin.action(
+        permissions=["change"],
         description=_("Add selected photos to the current site")
     )
     def add_photos_to_current_site(modeladmin, request, queryset):
@@ -170,6 +178,7 @@ class PhotoAdmin(admin.ModelAdmin):
         messages.success(request, msg)
 
     @admin.action(
+        permissions=["change"],
         description=_("Remove selected photos from the current site")
     )
     def remove_photos_from_current_site(modeladmin, request, queryset):
