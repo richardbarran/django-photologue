@@ -4,7 +4,7 @@ Changelog
 3.23 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Avoid clearing the photo cache when saving a `PhotoSize` if only `increment_count` changed.
 
 
 3.22.1 (2026-12-29)
