@@ -856,10 +856,51 @@ class PhotoSize(models.Model):
                 raise ValidationError(
                     _("Can only crop photos if both width and height dimensions are set."))
 
+    CACHE_AFFECTING_FIELDS = (
+        'name',
+        'width',
+        'height',
+        'quality',
+        'upscale',
+        'crop',
+        'pre_cache',
+        'effect_id',
+        'watermark_id',
+    )
+
+    def _needs_cache_clear(self, update_fields=None, using=None):
+        if self.pk is None:
+            return True
+        if update_fields is not None:
+            fields = set(update_fields)
+            if not any(
+                field in fields or field.removesuffix('_id') in fields
+                for field in self.CACHE_AFFECTING_FIELDS
+            ):
+                return False
+        db = using or self._state.db
+        previous = (
+            type(self)._default_manager.db_manager(db)
+            .filter(pk=self.pk)
+            .values(*self.CACHE_AFFECTING_FIELDS)
+            .first()
+        )
+        if previous is None:
+            return True
+        return any(
+            previous[field] != getattr(self, field)
+            for field in self.CACHE_AFFECTING_FIELDS
+        )
+
     def save(self, *args, **kwargs):
+        needs_cache_clear = self._needs_cache_clear(
+            update_fields=kwargs.get('update_fields'),
+            using=kwargs.get('using'),
+        )
         super().save(*args, **kwargs)
         PhotoSizeCache().reset()
-        self.clear_cache()
+        if needs_cache_clear:
+            self.clear_cache()
 
     def delete(self):
         assert self._get_pk_val() is not None, "%s object can't be deleted because its %s attribute is set to None." \
